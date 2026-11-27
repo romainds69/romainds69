@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Clubify
  * Description: Visuels Instagram pour clubs sportifs, partagés entre téléphones. Gère plusieurs clubs, essais gratuits, abonnements Stripe (carte ou prélèvement SEPA) et blocage à l'expiration.
- * Version: 3.0.0
+ * Version: 3.1.0
  * Requires PHP: 7.4
  */
 if (!defined('ABSPATH')) exit;
@@ -899,7 +899,62 @@ function cs_login_page() {
 }
 
 /* ================= Pages publiques et rappels ================= */
+/* ================= Application installable (PWA) ================= */
+function cs_scope() {
+    $p = wp_parse_url(home_url('/'), PHP_URL_PATH);
+    return $p ? trailingslashit($p) : '/';
+}
+function cs_pwa_manifest($slug) {
+    $all = cs_clubs();
+    if (!isset($all[$slug])) { status_header(404); exit; }
+    $name  = wp_strip_all_tags((string) ($all[$slug]['name'] ?? ''));
+    $short = ($name !== '' && mb_strlen($name) <= 14) ? $name : 'Clubify';
+    $ico   = function ($f) { return plugins_url('icons/' . $f, __FILE__); };
+    $start = cs_app_url($slug);
+    $m = [
+        'id' => $start, 'name' => ($name !== '' ? $name . ' – ' : '') . 'Clubify', 'short_name' => $short,
+        'description' => 'Visuels et réseaux sociaux du club.', 'lang' => 'fr', 'dir' => 'ltr',
+        'start_url' => $start, 'scope' => home_url('/'), 'display' => 'standalone',
+        'background_color' => '#EEF1F6', 'theme_color' => '#0F1B33', 'categories' => ['sports', 'productivity'],
+        'icons' => [
+            ['src' => $ico('icon-192.png'), 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'],
+            ['src' => $ico('icon-512.png'), 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any'],
+            ['src' => $ico('icon-maskable-512.png'), 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'],
+        ],
+    ];
+    header('Content-Type: application/manifest+json; charset=utf-8');
+    header('Cache-Control: public, max-age=3600');
+    header('X-Robots-Tag: noindex, nofollow');
+    echo wp_json_encode($m, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    exit;
+}
+/* Service worker : ne touche qu'aux pages de l'application (réseau d'abord, copie hors ligne en secours). */
+function cs_pwa_sw() {
+    header('Content-Type: application/javascript; charset=utf-8');
+    header('Cache-Control: no-cache');
+    header('Service-Worker-Allowed: ' . cs_scope());
+    echo <<<'JS'
+const C='clubify-v1';
+self.addEventListener('install',()=>self.skipWaiting());
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('clubify-')&&n!==C).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',e=>{
+  const r=e.request;if(r.method!=='GET')return;
+  const u=new URL(r.url);
+  if(r.mode==='navigate'&&u.origin===location.origin&&u.searchParams.has('club_studio')){
+    e.respondWith(fetch(r).then(res=>{if(res.ok){const cp=res.clone();caches.open(C).then(c=>c.put(r,cp))}return res}).catch(()=>caches.match(r).then(m=>m||new Response('<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><body style="font:16px system-ui;padding:24px;background:#EEF1F6;color:#0F1B33"><h1>Hors connexion</h1><p>Reconnecte-toi à Internet pour ouvrir Clubify.</p>',{headers:{'Content-Type':'text/html; charset=utf-8'}}))));
+    return;
+  }
+  if(u.hostname==='fonts.googleapis.com'||u.hostname==='fonts.gstatic.com'){
+    e.respondWith(caches.open(C).then(c=>c.match(r).then(m=>m||fetch(r).then(res=>{if(res.ok||res.type==='opaque')c.put(r,res.clone());return res}))));
+  }
+});
+JS;
+    exit;
+}
+
 add_action('template_redirect', function () {
+    if (isset($_GET['clubify_sw'])) cs_pwa_sw();
+    if (isset($_GET['clubify_manifest'])) cs_pwa_manifest(sanitize_key((string) $_GET['clubify_manifest']));
     if (isset($_GET['club_studio'])) {
         $all  = cs_clubs();
         $slug = isset($_GET['club']) ? sanitize_key((string) $_GET['club']) : '';
@@ -907,8 +962,16 @@ add_action('template_redirect', function () {
         if ($slug === '' || !isset($all[$slug])) wp_die('Lien invalide.', 'Clubify', ['response' => 404]);
         $file = plugin_dir_path(__FILE__) . 'app.html';
         if (!is_readable($file)) return;
-        $cfg  = '<script>window.CS_API=' . wp_json_encode(['root' => esc_url_raw(rest_url('clubstudio/v1/')), 'club' => $slug, 'login' => home_url('/?clubify=connexion')]) . ';</script>';
-        $html = str_replace('<!--CS_CONFIG-->', $cfg, file_get_contents($file));
+        $cfg  = '<script>window.CS_API=' . wp_json_encode(['root' => esc_url_raw(rest_url('clubstudio/v1/')), 'club' => $slug, 'login' => home_url('/?clubify=connexion'),
+                 'sw' => add_query_arg('clubify_sw', '1', home_url('/')), 'scope' => cs_scope()]) . ';</script>';
+        $title = wp_strip_all_tags((string) ($all[$slug]['name'] ?? 'Clubify'));
+        $head = '<link rel="manifest" href="' . esc_url(add_query_arg('clubify_manifest', $slug, home_url('/'))) . '">'
+              . '<link rel="icon" type="image/png" sizes="192x192" href="' . esc_url(plugins_url('icons/icon-192.png', __FILE__)) . '">'
+              . '<link rel="apple-touch-icon" href="' . esc_url(plugins_url('icons/apple-touch-icon.png', __FILE__)) . '">'
+              . '<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">'
+              . '<meta name="apple-mobile-web-app-status-bar-style" content="black">'
+              . '<meta name="apple-mobile-web-app-title" content="' . esc_attr(mb_strlen($title) <= 14 ? $title : 'Clubify') . '">';
+        $html = str_replace(['<!--CS_CONFIG-->', '<!--CS_HEAD-->'], [$cfg, $head], file_get_contents($file));
         nocache_headers();
         header('Content-Type: text/html; charset=utf-8');
         header('X-Robots-Tag: noindex, nofollow');

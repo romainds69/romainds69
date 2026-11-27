@@ -3,6 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Clubify – Visuels pour clubs sportifs</title>
 <meta name="theme-color" content="#0F1B33">
+<!--CS_HEAD-->
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>:root{--n:#0F1B33;--o:#FF6A00;--bg:#EEF1F6;--card:#fff;--tx:#0F1B33;--mu:#5B6B88;--ln:#D6DCEA;--ac:#0F1B33}
 *{box-sizing:border-box}[hidden]{display:none!important}html{color-scheme:light}
@@ -154,6 +155,17 @@ input[type=file]:hover::file-selector-button{background:var(--o);color:var(--n)}
 @media(max-width:430px){.tabs{gap:2px;padding:5px;width:calc(100% - 12px)}.tabs button{font-size:10.5px;letter-spacing:-.02em;padding:7px 0;border-radius:14px;white-space:nowrap;text-overflow:ellipsis}.tabs button i{font-size:20px}
 header.top .in{padding:8px 12px;gap:8px}header.top .brand svg{height:30px}.hbt{min-width:0;flex:1;justify-content:flex-end}#tC{max-width:none;min-width:0;flex:0 1 auto}}
 @media(max-width:360px){header.top .brand svg{width:30px;height:30px;object-fit:cover;object-position:left}header.top .brand{width:30px;overflow:hidden;flex:none}}
+
+/* --- Installation sur l'écran d'accueil --- */
+.inst{position:fixed;z-index:25;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));width:min(560px,calc(100% - 20px));display:flex;align-items:center;gap:12px;padding:10px 10px 10px 12px;background:var(--n);color:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(15,27,51,.3)}
+.inst img{width:40px;height:40px;border-radius:10px;flex:none}
+.inst div{flex:1;min-width:0;font-size:13.5px;line-height:1.3}.inst b{display:block;font-size:14.5px}
+.inst .btn{padding:9px 14px;font-size:14px;flex:none}
+.inst .ix{background:none;border:0;color:#fff;opacity:.7;font-size:20px;padding:4px 6px;cursor:pointer;flex:none}
+@media(min-width:1000px){.inst{left:auto;right:20px;transform:none;bottom:20px;width:400px}}
+.iosd{position:fixed;inset:0;z-index:120;background:rgba(15,27,51,.55);display:flex;align-items:flex-end;justify-content:center;padding:12px}
+.iosd>div{background:#fff;border-radius:20px;padding:20px;max-width:440px;width:100%;margin-bottom:env(safe-area-inset-bottom)}
+.iosd ol{padding-left:22px;margin:12px 0}.iosd li{margin:10px 0}.iosd .ish{display:inline-flex;vertical-align:-5px;color:#0a84ff}
 #pV input[type=file]{color:transparent;font-size:0;padding:3px}#pV input[type=file]::file-selector-button{font-size:12.5px;padding:7px 10px;margin:0;width:100%}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 </style></head><body>
@@ -253,6 +265,7 @@ header.top .in{padding:8px 12px;gap:8px}header.top .brand svg{height:30px}.hbt{m
 <label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="rmbg" style="width:auto;margin:0">Supprimer le fond blanc du logo</label>
 <div class="fsticky"><div id="fpv" class="fpv" aria-label="Simulation de ton identité"><div class="fbg"></div><div class="fdg"></div><div class="fin"><span class="fl" id="fpl"></span><div class="ft"><div class="a"></div><div class="u"></div><div class="b">Samedi 15 novembre · 20h30</div></div></div></div>
 <button class="btn cta" id="csave" type="button" style="width:100%;margin-top:8px;padding:11px">💾 Enregistrer les informations du club</button><div id="csst" class="fst" role="status"></div></div>
+<div class="btns" id="instw" hidden><button class="btn cta" id="instr" type="button">📲 Installer l'appli sur mon téléphone</button></div>
 <div class="btns"><button class="btn alt" id="ex">Exporter mon club</button><button class="btn alt" id="im">Importer un club</button></div>
 <input type="file" id="imf" accept=".json" hidden>
 <p><small>Les données restent sur cet appareil. Pour les retrouver sur un autre téléphone, exporte puis importe ton club.</small></p>
@@ -338,6 +351,8 @@ header.top .in{padding:8px 12px;gap:8px}header.top .brand svg{height:30px}.hbt{m
 </div></div>
 <div class="wzf"><button class="btn alt" id="wzb" type="button">Retour</button><button class="btn cta" id="wzn" type="button">C'est parti</button></div>
 </div>
+<div class="inst" id="inst" hidden role="region" aria-label="Installer l'application"><img id="insti" alt=""><div><b>Installe Clubify</b>Ouvre l'appli en un geste depuis ton écran d'accueil.</div><button class="btn cta" id="instb" type="button">Installer</button><button class="ix" id="instx" type="button" aria-label="Plus tard">✕</button></div>
+<div class="iosd" id="iosd" hidden role="dialog" aria-modal="true" aria-labelledby="iosdt"><div><h2 id="iosdt" style="margin:0">Ajouter à l'écran d'accueil</h2><ol id="iosdl"></ol><p id="iosdn" style="margin:8px 0 0"><small></small></p><div class="btns"><button class="btn" id="iosdx" type="button">J'ai compris</button></div></div></div>
 <!--CS_CONFIG-->
 <script>
 let H=1350;const W=1080,$=id=>document.getElementById(id),cv=$('cv');
@@ -1720,4 +1735,41 @@ function renderMyMods(){const box=$('smy');if(!box)return;const ms=D.cmod||[];bo
 {const _cm=crMods;crMods=function(){_cm();renderMyMods()}}
 $('tM').addEventListener('click',()=>setTimeout(renderMyMods,40));
 renderMyMods();
+
+/* ===== Installation sur l'écran d'accueil (PWA) ===== */
+(function(){
+const A=window.CS_API||null,ua=navigator.userAgent||'';
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+let framed=false;try{framed=window.top!==window.self}catch(e){framed=true}
+if(!A||!A.sw||framed||standalone())return;
+if('serviceWorker' in navigator)navigator.serviceWorker.register(A.sw,{scope:A.scope||'/'}).catch(()=>{});
+const ios=/iphone|ipad|ipod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const iosSafari=ios&&!/crios|fxios|edgios|opios/i.test(ua);
+let evt=null;const KEY='cs_inst_off';
+const snoozed=()=>{try{return Date.now()<+(localStorage.getItem(KEY)||0)}catch(e){return false}};
+const bar=$('inst'),ic=document.querySelector('link[rel=apple-touch-icon]');if(ic)$('insti').src=ic.href;else $('insti').hidden=true;
+const show=()=>{$('instw').hidden=false;if(!snoozed()&&$('wz').hidden)bar.hidden=false};
+const hide=()=>{bar.hidden=true;$('instw').hidden=true};
+function guide(){
+ const share='<span class="ish"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Partager"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></span>';
+ let st,nt='';
+ if(iosSafari){st=['Touche le bouton Partager '+share+' en bas (ou en haut sur iPad) de Safari.','Fais défiler et choisis « <b>Sur l\'écran d\'accueil</b> ».','Touche « <b>Ajouter</b> » : l\'icône Clubify apparaît sur ton écran.'];nt='À la première ouverture depuis l\'icône, ton code du club te sera demandé une fois.'}
+ else if(ios){st=['Ouvre ce lien dans <b>Safari</b> (l\'installation passe par Safari sur iPhone).','Touche Partager '+share+', puis « <b>Sur l\'écran d\'accueil</b> ».']}
+ else{st=['Ouvre le menu du navigateur (⋮ ou ☰).','Choisis « <b>Installer l\'application</b> » ou « <b>Ajouter à l\'écran d\'accueil</b> ».','Confirme : l\'icône Clubify apparaît sur ton écran.']}
+ $('iosdl').innerHTML=st.map(x=>'<li>'+x+'</li>').join('');$('iosdn').hidden=!nt;$('iosdn').firstChild.textContent=nt;
+ $('iosd').hidden=false;$('iosdx').focus();
+}
+async function install(){
+ if(evt){evt.prompt();const r=await evt.userChoice.catch(()=>null);evt=null;if(r&&r.outcome==='accepted')hide();return}
+ guide();
+}
+$('instb').onclick=install;$('instr').onclick=install;
+$('instx').onclick=()=>{bar.hidden=true;try{localStorage.setItem(KEY,String(Date.now()+14*864e5))}catch(e){}};
+$('iosdx').onclick=()=>{$('iosd').hidden=true};$('iosd').onclick=e=>{if(e.target===$('iosd'))$('iosd').hidden=true};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('iosd').hidden)$('iosd').hidden=true});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();evt=e;show()});
+addEventListener('appinstalled',()=>{evt=null;hide()});
+if(ios)show();else setTimeout(()=>{$('instw').hidden=false},1500);
+new MutationObserver(()=>{if(!$('wz').hidden)bar.hidden=true;else if(!$('instw').hidden&&(evt||ios)&&!snoozed())bar.hidden=false}).observe($('wz'),{attributes:true,attributeFilter:['hidden']});
+})();
 </script></body></html>
