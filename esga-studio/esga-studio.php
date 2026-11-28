@@ -2,7 +2,7 @@
 /**
  * Plugin Name: ESGA Studio
  * Description: Héberge l'application ESGA Studio (visuels du club) sur une adresse de votre site et synchronise ses données entre les appareils.
- * Version: 1.2.35
+ * Version: 1.2.36
  * Author: ESGA Handball
  * License: GPL-2.0-or-later
  */
@@ -98,8 +98,19 @@ add_action('rest_api_init', function () {
     ));
 });
 
+/** Limite les essais de code d'accès : 60 erreurs par adresse IP et par quart d'heure. */
+function esga_studio_throttle_key() {
+    $ip = isset($_SERVER['REMOTE_ADDR']) ? (string) $_SERVER['REMOTE_ADDR'] : '';
+    return 'esga_studio_fail_' . md5($ip);
+}
+
 function esga_studio_rest($req) {
     $allowed = (string) get_option('esga_studio_ws', '');
+    $tkey    = esga_studio_throttle_key();
+    $fails   = (int) get_transient($tkey);
+    if ($fails >= 60) {
+        return new WP_Error('esga_throttled', "Trop d'essais de code d'accès. Réessayez dans quelques minutes.", array('status' => 429));
+    }
     if ($allowed === '') {
         return new WP_Error('esga_no_code', "Le code d'accès n'est pas encore défini (Réglages > ESGA Studio).", array('status' => 503));
     }
@@ -107,6 +118,7 @@ function esga_studio_rest($req) {
     if (substr($path, -5) === '.json') { $path = substr($path, 0, -5); }
     $parts = explode('/', $path);
     if (count($parts) < 2 || $parts[0] !== 'ws' || !hash_equals($allowed, strtolower($parts[1]))) {
+        set_transient($tkey, $fails + 1, 15 * MINUTE_IN_SECONDS);
         return new WP_Error('esga_forbidden', "Code d'accès incorrect.", array('status' => 403));
     }
     $sub  = array_slice($parts, 2);
@@ -125,6 +137,7 @@ function esga_studio_rest($req) {
     if (count($sub) === 0) {                       // écriture : { "kv/esga_xxx": {"v": "...", "t": 123}, ... }
         $body = json_decode((string) $req->get_body(), true);
         if (!is_array($body)) { return new WP_Error('esga_bad', 'Corps de requête invalide.', array('status' => 400)); }
+        $failed = array();
         foreach ($body as $k => $val) {
             if (strpos((string) $k, 'kv/') !== 0) { continue; }
             $key = substr($k, 3);
@@ -132,10 +145,15 @@ function esga_studio_rest($req) {
             $t   = (int) $val['t'];
             $cur = isset($meta[$key]) ? (int) $meta[$key] : 0;
             if ($t < $cur) { continue; }           // une version plus récente existe déjà
-            update_option('esga_studio_kv_' . $key, array('v' => $val['v'], 't' => $t), false);
+            $node = array('v' => $val['v'], 't' => $t);
+            update_option('esga_studio_kv_' . $key, $node, false);
+            if (get_option('esga_studio_kv_' . $key) !== $node) { $failed[] = $key; continue; }   // non enregistré (base de données trop petite ?)
             $meta[$key] = $t;
         }
         update_option('esga_studio_meta', $meta, false);
+        if (!empty($failed)) {
+            return new WP_Error('esga_store', "Le site n'a pas pu enregistrer : " . implode(', ', $failed) . ' (données trop volumineuses ? allégez les logos).', array('status' => 507));
+        }
         return esga_studio_resp(true);
     }
     return esga_studio_resp(null);
@@ -168,7 +186,9 @@ function esga_studio_settings() {
     }
     if (isset($_POST['esga_app_upload']) && check_admin_referer('esga_studio_app')) {
         $f = isset($_FILES['esga_app']) ? $_FILES['esga_app'] : null;
-        if (!$f || (int) $f['error'] !== 0 || !esga_studio_is_upload($f['tmp_name'])) {
+        if (!current_user_can('unfiltered_html')) {
+            $notice = '<div class="notice notice-error"><p>Votre compte n\'a pas le droit de publier du HTML brut sur ce site : demandez à un super-administrateur d\'envoyer le fichier.</p></div>';
+        } elseif (!$f || (int) $f['error'] !== 0 || !esga_studio_is_upload($f['tmp_name'])) {
             $notice = '<div class="notice notice-error"><p>Aucun fichier reçu (il dépasse peut-être la taille maximale d\'envoi du serveur).</p></div>';
         } else {
             $res = esga_studio_save_app($f['tmp_name'], $f['name'], (int) $f['size']);
