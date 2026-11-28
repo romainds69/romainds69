@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#050C1A">
     <meta name="robots" content="noindex, nofollow">
-    <meta name="esga-version" content="2026-11-28.1">
+    <meta name="esga-version" content="2026-11-28.2">
     <!--ESGA_WP_CONFIG-->
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
@@ -611,11 +611,12 @@
         body .sidebar .pos-badge { background:#243ea8; color:#fff; font-size:.72rem; font-weight:800; letter-spacing:.3px; padding:3px 9px; border-radius:12px; }
         body .sidebar .player-db-card strong { font-size:.88rem !important; color:#14193a; }
         /* barre flottante blanche à 5 boutons */
-        .float-nav { position:fixed; z-index:50; bottom:calc(12px + env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); width:min(calc(100% - 20px), 560px); display:flex; gap:2px; padding:8px; background:rgba(255,255,255,.96); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px); border-radius:36px; box-shadow:0 14px 36px rgba(30,40,100,.24), 0 0 0 1px rgba(36,62,168,.08); }
+        .float-nav { position:fixed; z-index:50; bottom:calc(12px + env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); width:min(calc(100% - 20px), 560px); display:flex; gap:2px; padding:8px; background:linear-gradient(180deg, rgba(255,255,255,.42) 0%, rgba(255,255,255,.18) 100%); -webkit-backdrop-filter:blur(22px) saturate(180%); backdrop-filter:blur(22px) saturate(180%); border:1px solid rgba(255,255,255,.55); border-radius:36px; box-shadow:0 14px 36px rgba(30,40,100,.20), inset 0 1px 0 rgba(255,255,255,.75), inset 0 -1px 0 rgba(255,255,255,.18); }
+        @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) { .float-nav { background:rgba(255,255,255,.92); } }   /* navigateur sans flou : on garde un fond lisible */
         .fn-item { flex:1; min-width:0; display:flex; flex-direction:column; align-items:center; gap:3px; padding:9px 2px 8px; border:none; background:none; border-radius:28px; color:#14193a; font-family:-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', 'Segoe UI', sans-serif; font-weight:700; font-size:.74rem; cursor:pointer; -webkit-tap-highlight-color:transparent; transition:background .18s, color .18s; }
         @media (max-width:430px) { .fn-item { font-size:.62rem; letter-spacing:-.2px; } .fn-ico { font-size:1.5rem !important; } }
         .fn-ico { font-size:1.7rem; line-height:1; }
-        .fn-item.active { background:#243ea8; color:#fff; }
+        .fn-item.active { background:rgba(36,62,168,.82); color:#fff; box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 4px 12px rgba(36,62,168,.30); }
         /* aperçu */
         body .preview-pane { width:54%; background-color:#e7eaf5; background-image:linear-gradient(45deg,#dfe3f0 25%,transparent 25%),linear-gradient(-45deg,#dfe3f0 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#dfe3f0 75%),linear-gradient(-45deg,transparent 75%,#dfe3f0 75%); background-size:20px 20px; background-position:0 0,0 10px,10px -10px,-10px 0; padding:24px; gap:14px; border:none; }
         body .preview-pane .scale-box { border-radius:12px; overflow:hidden; box-shadow:0 12px 34px rgba(20,25,58,.28); }
