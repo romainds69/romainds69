@@ -156,6 +156,12 @@ input[type=file]:hover::file-selector-button{background:var(--o);color:var(--n)}
 header.top .in{padding:8px 12px;gap:8px}header.top .brand svg{height:30px}.hbt{min-width:0;flex:1;justify-content:flex-end}#tC{max-width:none;min-width:0;flex:0 1 auto}}
 @media(max-width:360px){header.top .brand svg{width:30px;height:30px;object-fit:cover;object-position:left}header.top .brand{width:30px;overflow:hidden;flex:none}}
 
+/* --- Barre inférieure : effet vitre --- */
+@media(max-width:999px){
+.tabs{background:rgba(255,255,255,.52);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);border:1px solid rgba(255,255,255,.65);box-shadow:0 10px 34px rgba(15,27,51,.22),inset 0 1px 0 rgba(255,255,255,.7)}
+.tabs button[aria-pressed=true]{background:rgba(15,27,51,.92);box-shadow:0 4px 12px rgba(15,27,51,.25)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.tabs{background:rgba(255,255,255,.94)}}
+}
 /* --- Installation sur l'écran d'accueil --- */
 .inst{position:fixed;z-index:25;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom));width:min(560px,calc(100% - 20px));display:flex;align-items:center;gap:12px;padding:10px 10px 10px 12px;background:var(--n);color:#fff;border-radius:16px;box-shadow:0 10px 30px rgba(15,27,51,.3)}
 .inst img{width:40px;height:40px;border-radius:10px;flex:none}
